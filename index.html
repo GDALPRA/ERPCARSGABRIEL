@@ -9,6 +9,14 @@
 @media(max-width:900px){.app{grid-template-columns:1fr}.side{height:auto;position:relative;padding:12px}.brand{display:flex;align-items:center;gap:12px;text-align:left;padding:0 0 10px;margin-bottom:10px}.brand img{width:90px;height:54px}.brand small{margin:0}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px}.side-foot{display:none}.main{padding:18px}.stats{grid-template-columns:repeat(2,1fr)}.two,.three{grid-template-columns:1fr}}
 @media(max-width:560px){.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.top{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr 1fr}.stat{padding:13px}.stat strong{font-size:21px}}
 @media print{body{background:white;color:#111}.no-print{display:none!important}.print-area{display:block!important}.quote-paper{color:#111;background:white;padding:28px}.quote-paper table{min-width:0}.quote-paper th{background:#eee;color:#111}.quote-paper td,.quote-paper th{border-color:#ddd}.quote-paper .pill{color:#111;background:#eee}}
+
+.auth-screen{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 20% 15%,#183653,#08101d 60%);overflow:auto}
+.auth-card{width:min(440px,100%);background:#111e31;border:1px solid #304763;border-radius:20px;padding:28px;box-shadow:0 24px 70px #0008}
+.auth-brand{text-align:center;margin-bottom:22px}.auth-brand img{width:170px;height:105px;object-fit:contain;background:white;border-radius:12px}.auth-brand h1{font-size:20px;letter-spacing:2px;margin:12px 0 2px}.auth-brand p{color:var(--muted);font-size:11px;letter-spacing:1px;margin:0}
+.auth-card h2{font-size:20px;margin:0 0 6px}.auth-card .field{margin-top:13px}.auth-card .field input{width:100%;background:#0b1627;color:var(--text);border:1px solid #30435e;border-radius:9px;padding:12px}
+.auth-card button{width:100%;margin-top:18px}.auth-error{color:#ff9bad;background:#482735;border-radius:8px;padding:9px 11px;margin-top:12px;display:none;font-size:12px}
+.user-strip{display:flex;align-items:center;gap:8px;color:#aebbd0;font-size:12px}.user-strip b{color:#edf4ff}.user-strip button{padding:8px 10px}
+
 </style></head>
 <body>
 <div class="app">
@@ -22,10 +30,11 @@
 <button data-page="clients"><span>♙</span>Clientes</button>
 <button data-page="leads"><span>◎</span>Captação</button>
 <button data-page="services"><span>⚙</span>Serviços</button>
+<button data-page="users" id="usersNav" style="display:none"><span>♙</span>Usuários</button>
 <button data-page="settings"><span>☷</span>Dados / Backup</button>
 </nav><div class="side-foot">Seus dados ficam salvos neste navegador.<br>Faça backups regularmente.</div></aside>
 <main class="main">
-<header class="top"><div><h1 id="pageTitle">Dashboard</h1><div class="sub" id="pageSub">Visão geral da operação da Dalpra Cars</div></div><div class="top-actions no-print"><button class="secondary" onclick="exportBackup()">⇩ Backup</button></div></header>
+<header class="top"><div><h1 id="pageTitle">Dashboard</h1><div class="sub" id="pageSub">Visão geral da operação da Dalpra Cars</div></div><div class="top-actions no-print"><div class="user-strip"><span>Conectado: <b id="currentUserLabel">—</b></span><button class="secondary" onclick="logout()">Sair</button></div><button class="secondary" onclick="exportBackup()">⇩ Backup</button></div></header>
 
 <section class="page active" id="dashboard">
 <div class="grid stats">
@@ -84,9 +93,52 @@
 
 <section class="page" id="services"><div class="grid two"><div class="card"><h2>Cadastrar serviço</h2><form id="serviceForm" class="formgrid"><div class="field"><label>Código *</label><input id="sCode" required placeholder="001"></div><div class="field"><label>Nome do serviço *</label><input id="sName" required placeholder="Revitalização de Farol"></div><div class="field"><label>Preço sugerido (R$)</label><input id="sPrice" type="number" min="0" step=".01" value="0"></div><div class="field"><label>Prazo estimado</label><input id="sTime" placeholder="Ex.: 2 horas"></div><div class="field full"><button>Cadastrar serviço</button></div></form></div><div class="card"><h2>Catálogo de serviços</h2><div class="muted">Os códigos aparecem na seleção de serviços dos orçamentos e pedidos.</div></div></div><div class="section-head"><h2>Serviços cadastrados</h2></div><div class="card"><div class="tablewrap" id="serviceTable"></div></div></section>
 
-<section class="page" id="settings"><div class="grid two"><div class="card"><h2>Backup dos dados</h2><p class="muted">Exporte todos os clientes, leads, serviços, orçamentos e pedidos em um arquivo JSON. Guarde esse arquivo em local seguro.</p><button onclick="exportBackup()">⇩ Exportar backup</button><hr style="border-color:var(--line);margin:20px 0"><h3>Restaurar backup</h3><input type="file" id="backupFile" accept=".json,application/json"><button class="secondary" style="margin-top:10px" onclick="importBackup()">Importar backup</button></div><div class="card"><h2>Sobre o armazenamento</h2><p>O sistema salva os lançamentos no <b>armazenamento local deste navegador (localStorage)</b>. Não há servidor, login ou sincronização entre dispositivos.</p><p class="muted">Use sempre o mesmo navegador e computador. Limpar os dados do navegador pode apagar os registros; faça backups frequentes.</p><h3>Impressão de orçamento</h3><p class="muted">O botão Gerar PDF abre uma página formatada. Na janela de impressão, escolha “Salvar como PDF”.</p></div></div></section>
+
+<section class="page" id="users">
+<div class="grid two">
+<div class="card"><h2>Cadastrar usuário</h2><form id="userForm" class="formgrid">
+<div class="field"><label>Nome *</label><input id="uName" required placeholder="Nome completo"></div>
+<div class="field"><label>Usuário de acesso *</label><input id="uUsername" required autocomplete="off" placeholder="Ex.: atendente"></div>
+<div class="field"><label>Senha *</label><input id="uPassword" type="password" minlength="6" required autocomplete="new-password" placeholder="Mínimo de 6 caracteres"></div>
+<div class="field"><label>Perfil</label><select id="uRole"><option value="operator">Operador</option><option value="admin">Administrador</option></select></div>
+<div class="field full"><button type="submit">Cadastrar usuário</button></div>
+</form></div>
+<div class="card"><h2>Gerenciamento de acessos</h2><p class="muted">Cadastre pessoas que poderão entrar no sistema com usuário e senha próprios. Administradores podem gerenciar usuários; operadores acessam os demais módulos.</p><p class="muted">As contas ficam salvas neste navegador. Para sincronizar usuários entre dispositivos, será necessário integrar um banco de dados e autenticação online.</p></div>
+</div>
+<div class="section-head"><h2>Usuários cadastrados</h2></div>
+<div class="card"><div class="tablewrap" id="userTable"></div></div>
+</section>
+
+<section class="page" id="settings"><div class="grid two"><div class="card"><h2>Backup dos dados</h2><p class="muted">Exporte todos os clientes, leads, serviços, orçamentos e pedidos em um arquivo JSON. Guarde esse arquivo em local seguro.</p><button onclick="exportBackup()">⇩ Exportar backup</button><hr style="border-color:var(--line);margin:20px 0"><h3>Restaurar backup</h3><input type="file" id="backupFile" accept=".json,application/json"><button class="secondary" style="margin-top:10px" onclick="importBackup()">Importar backup</button></div><div class="card"><h2>Sobre o armazenamento</h2><p>O sistema salva lançamentos e usuários no <b>armazenamento local deste navegador (localStorage)</b>. O login é local e não sincroniza contas entre dispositivos.</p><p class="muted">Use sempre o mesmo navegador e computador. Limpar os dados do navegador pode apagar os registros; faça backups frequentes.</p><h3>Impressão de orçamento</h3><p class="muted">O botão Gerar PDF abre uma página formatada. Na janela de impressão, escolha “Salvar como PDF”.</p></div></div></section>
 <datalist id="clientOptions"></datalist>
 </main></div>
+
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-brand"><img id="authLogo" alt="Dalpra Cars"><h1>DALPRA CARS</h1><p>REVITALIZAÇÃO & ESTÉTICA AUTOMOTIVA</p></div>
+    <div id="loginPanel">
+      <h2>Entrar no sistema</h2><p class="muted">Informe seu usuário e senha para continuar.</p>
+      <form id="loginForm">
+        <div class="field"><label>Usuário</label><input id="loginUsername" required autocomplete="username"></div>
+        <div class="field"><label>Senha</label><input id="loginPassword" type="password" required autocomplete="current-password"></div>
+        <div class="auth-error" id="loginError"></div>
+        <button type="submit">Entrar</button>
+      </form>
+    </div>
+    <div id="setupPanel" style="display:none">
+      <h2>Configuração inicial</h2><p class="muted">Crie a primeira conta de administrador para proteger o acesso ao sistema.</p>
+      <form id="setupForm">
+        <div class="field"><label>Nome do administrador</label><input id="setupName" required></div>
+        <div class="field"><label>Usuário de acesso</label><input id="setupUsername" required autocomplete="username"></div>
+        <div class="field"><label>Senha (mínimo 6 caracteres)</label><input id="setupPassword" type="password" minlength="6" required autocomplete="new-password"></div>
+        <div class="auth-error" id="setupError"></div>
+        <button type="submit">Criar administrador e entrar</button>
+      </form>
+    </div>
+    <p class="muted" style="font-size:11px;margin:18px 0 0;text-align:center">Acesso local deste navegador</p>
+  </div>
+</div>
+
 <div class="modal" id="orderModal"><div class="modalbox"><div class="modalhead"><h2 id="orderModalTitle">Novo pedido</h2><button class="secondary small" onclick="closeModal()">Fechar ✕</button></div><form id="orderForm" class="formgrid">
 <input type="hidden" id="oId"><div class="field"><label>Cliente *</label><input id="oClient" list="clientOptions" required></div><div class="field"><label>Telefone</label><input id="oPhone"></div><div class="field"><label>Veículo *</label><input id="oCar" required></div><div class="field"><label>Placa</label><input id="oPlate"></div><div class="field"><label>Serviço *</label><select id="oService" required></select></div><div class="field"><label>Valor (R$) *</label><input id="oValue" type="number" min="0" step=".01" required></div><div class="field"><label>Data agendada *</label><input id="oDate" type="date" required></div><div class="field"><label>Horário</label><input id="oTime" type="time"></div><div class="field"><label>Status</label><select id="oStatus"></select></div><div class="field"><label>Origem</label><select id="oOrigin"><option>Direto</option><option>Orçamento</option><option>Indicação</option><option>Instagram</option><option>Outro</option></select></div><div class="field full"><label>Observações</label><textarea id="oNotes"></textarea></div><div class="field full"><button type="submit">Salvar pedido</button></div></form></div></div>
 <div class="toast" id="toast"></div>
@@ -100,7 +152,7 @@ function save(){localStorage.setItem('dalpra_db',JSON.stringify(db));renderAll()
 function id(){return Date.now()+Math.floor(Math.random()*1000)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2400)}
-function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));let names={dashboard:['Dashboard','Visão geral da operação da Dalpra Cars'],general:['Controle geral','Histórico de pedidos entregues e arquivados'],quotes:['Orçamentos','Crie propostas comerciais e gere PDFs'],orders:['Pedidos / Kanban','Acompanhe cada serviço do início à entrega'],calendar:['Agenda','Visualize os serviços agendados'],clients:['Clientes','Cadastro e histórico de clientes'],leads:['Captação','Organize contatos e oportunidades'],services:['Serviços','Catálogo e códigos de serviço'],settings:['Dados / Backup','Proteja e restaure seus registros']};$('pageTitle').textContent=names[page][0];$('pageSub').textContent=names[page][1]}
+function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));let names={dashboard:['Dashboard','Visão geral da operação da Dalpra Cars'],general:['Controle geral','Histórico de pedidos entregues e arquivados'],quotes:['Orçamentos','Crie propostas comerciais e gere PDFs'],orders:['Pedidos / Kanban','Acompanhe cada serviço do início à entrega'],calendar:['Agenda','Visualize os serviços agendados'],clients:['Clientes','Cadastro e histórico de clientes'],leads:['Captação','Organize contatos e oportunidades'],services:['Serviços','Catálogo e códigos de serviço'],settings:['Dados / Backup','Proteja e restaure seus registros'],users:['Usuários','Gerencie os acessos ao sistema']};$('pageTitle').textContent=names[page][0];$('pageSub').textContent=names[page][1]}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.page));
 function serviceOptions(target){$(target).innerHTML='<option value="">Selecione...</option>'+db.services.map(s=>`<option value="${s.id}">${esc(s.code)} - ${esc(s.name)}</option>`).join('')}
 function statusOptions(target){$(target).innerHTML=STATUSES.map(s=>`<option>${s}</option>`).join('')}
@@ -118,7 +170,7 @@ function setQuoteStatus(id,v){let q=db.quotes.find(x=>x.id===id);if(q)q.status=v
 function setOrderStatus(id,v){let o=db.orders.find(x=>x.id===id);if(o){o.status=v;if(v!=='Entregue')o.archived=false;}save()}
 function sendToGeneral(id){let o=db.orders.find(x=>x.id===id);if(!o)return;if(o.status!=='Entregue')return toast('Somente pedidos com status Entregue podem ser encaminhados.');o.archived=true;save();toast('Pedido encaminhado ao Controle geral!')}
 function restoreFromGeneral(id){let o=db.orders.find(x=>x.id===id);if(o)o.archived=false;save();toast('Pedido devolvido ao Kanban.')}
-function renderAll(){serviceOptions('qService');serviceOptions('oService');statusOptions('oStatus');$('orderFilter').innerHTML='<option value="">Todos os status</option>'+STATUSES.map(s=>`<option>${s}</option>`).join('');$('clientOptions').innerHTML=db.clients.map(c=>`<option value="${esc(c.name)}">`).join('');renderDashboard();renderQuotes();renderOrders();renderGeneral();renderCalendar();renderClients();renderLeads();renderServices()}
+function renderAll(){serviceOptions('qService');serviceOptions('oService');statusOptions('oStatus');$('orderFilter').innerHTML='<option value="">Todos os status</option>'+STATUSES.map(s=>`<option>${s}</option>`).join('');$('clientOptions').innerHTML=db.clients.map(c=>`<option value="${esc(c.name)}">`).join('');renderDashboard();renderQuotes();renderOrders();renderGeneral();renderCalendar();renderClients();renderLeads();renderServices();renderUsers()}
 function renderDashboard(){let now=new Date(),start=new Date(now);start.setDate(now.getDate()-((now.getDay()+6)%7));let weekEnd=new Date(start);weekEnd.setDate(start.getDate()+7);let month=now.toISOString().slice(0,7),orders=db.orders,completed=orders.filter(o=>['Concluído','Entregue'].includes(o.status)),sum=a=>a.reduce((n,o)=>n+Number(o.value||0),0);$('kClients').textContent=db.clients.length;$('kToday').textContent=orders.filter(o=>o.date===today()&&o.status!=='Cancelado').length;$('kWeek').textContent=orders.filter(o=>{let d=new Date(o.date+'T12:00:00');return d>=start&&d<weekEnd&&o.status!=='Cancelado'}).length;$('kMonth').textContent=orders.filter(o=>o.date?.startsWith(month)&&o.status!=='Cancelado').length;$('kRevenue').textContent=money(sum(completed));$('kMonthRevenue').textContent=money(sum(completed.filter(o=>o.date?.startsWith(month))));$('kQuotes').textContent=db.quotes.filter(q=>q.status==='Enviado').length;let approved=db.quotes.filter(q=>q.status==='Aprovado').length;$('kConversion').textContent=(db.quotes.length?Math.round(approved/db.quotes.length*100):0)+'%';$('statusBars').innerHTML=STATUSES.map(s=>{let n=orders.filter(o=>o.status===s).length,p=orders.length?n/orders.length*100:0;return `<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span>${s}</span><b>${n}</b></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('');$('financeSummary').innerHTML=`<div style="margin:10px 0"><span class="muted">Total em pedidos ativos</span><h2>${money(sum(orders.filter(o=>o.status!=='Cancelado')))}</h2></div><div style="margin:10px 0"><span class="muted">Faturado (concluído/entregue)</span><h2 style="color:var(--green)">${money(sum(completed))}</h2></div><div style="margin:10px 0"><span class="muted">Ticket médio concluído</span><h2>${money(completed.length?sum(completed)/completed.length:0)}</h2></div>`;$('recentOrders').innerHTML=orders.length?tableOrders(orders.slice(0,5),false):'<div class="empty">Nenhum pedido lançado ainda.</div>'}
 function tableOrders(arr,full=true){return `<table><thead><tr><th>Pedido</th><th>Cliente / veículo</th><th>Serviço</th><th>Data</th><th>Valor</th><th>Status</th>${full?'<th>Ações</th>':''}</tr></thead><tbody>${arr.map(o=>`<tr><td><b>${o.number}</b></td><td>${esc(o.client)}<br><small class="muted">${esc(o.car)}</small></td><td>${esc(o.service)}</td><td>${o.date?new Date(o.date+'T12:00:00').toLocaleDateString('pt-BR'):'-'}</td><td>${money(o.value)}</td><td>${statusPill(o.status)}</td>${full?`<td><div class="actions"><button class="secondary small" onclick="openOrder(${o.id})">Editar</button>${o.status==='Entregue'?`<button class="small" onclick="sendToGeneral(${o.id})">Controle geral →</button>`:''}${o.status==='Entregue'?`<button class="small" onclick="sendToGeneral(${o.id})">Controle geral →</button>`:''}<button class="danger small" onclick="del('orders',${o.id})">Excluir</button></div></td>`:''}</tr>`).join('')}</tbody></table>`}
 function statusPill(s){let c=s==='Concluído'||s==='Entregue'?'green':s==='Aguardando'?'yellow':s==='Cancelado'?'red':s==='Programado'?'blue':'';return `<span class="pill ${c}">${esc(s)}</span>`}
@@ -135,5 +187,97 @@ function changeMonth(n){calDate.setMonth(calDate.getMonth()+n);renderCalendar()}
 function renderCalendar(){let y=calDate.getFullYear(),m=calDate.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0),offset=(first.getDay()+6)%7;$('monthLabel').textContent=first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});let html=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d=>`<div class="muted" style="text-align:center;padding:6px">${d}</div>`).join('');for(let i=0;i<42;i++){let day=i-offset+1,d=new Date(y,m,day),inMonth=day>0&&day<=last.getDate(),ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,events=db.orders.filter(o=>o.date===ds&&o.status!=='Cancelado');html+=`<div class="day ${inMonth?'':'mutedday'} ${ds===today()?'today':''}"><div class="daynum">${d.getDate()}</div>${events.map(o=>`<span class="event" title="${esc(o.client)} · ${esc(o.service)}">${esc(o.time?o.time+' ':'')}${esc(o.client)}</span>`).join('')}</div>`} $('calendarGrid').innerHTML=html}
 function exportBackup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dalpra-cars-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href);toast('Backup exportado!')}
 function importBackup(){let f=$('backupFile').files[0];if(!f)return toast('Selecione um arquivo JSON.');let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.clients||!x.orders||!x.services)throw Error();if(!confirm('A importação substituirá os dados atuais. Continuar?'))return;db={...defaults,...x};save();toast('Backup restaurado!')}catch(e){toast('Arquivo inválido ou incompatível.')}};r.readAsText(f)}
-renderAll();
+
+// AUTENTICAÇÃO LOCAL: contas e senhas ficam neste navegador.
+const USERS_KEY='dalpra_users_v1', SESSION_KEY='dalpra_session_v1';
+let users=loadUsers(), currentUser=null;
+function loadUsers(){try{return JSON.parse(localStorage.getItem(USERS_KEY)||'[]')}catch(e){return []}}
+function saveUsers(){localStorage.setItem(USERS_KEY,JSON.stringify(users))}
+function randomSalt(){let a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a).map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function passwordHash(password,salt){
+  const data=new TextEncoder().encode(salt+password);
+  const digest=await crypto.subtle.digest('SHA-256',data);
+  return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function authError(id,msg){$(id).textContent=msg;$(id).style.display='block'}
+function hideAuthErrors(){['loginError','setupError'].forEach(id=>{$(id).style.display='none';$(id).textContent=''})}
+function showAuth(){
+  $('authLogo').src=$('brandLogo').src;
+  $('authScreen').style.display='flex';
+  const needsSetup=users.length===0;
+  $('setupPanel').style.display=needsSetup?'block':'none';
+  $('loginPanel').style.display=needsSetup?'none':'block';
+}
+function showApp(){
+  $('authScreen').style.display='none';
+  $('currentUserLabel').textContent=currentUser.name+' ('+currentUser.username+')';
+  $('usersNav').style.display=currentUser.role==='admin'?'block':'none';
+  if($('users').classList.contains('active')&&currentUser.role!=='admin')go('dashboard');
+}
+function logout(){
+  sessionStorage.removeItem(SESSION_KEY);currentUser=null;showAuth();
+  $('loginForm').reset();$('setupForm').reset();hideAuthErrors();
+}
+function requireAdmin(){
+  if(!currentUser||currentUser.role!=='admin'){toast('Apenas administradores podem acessar esta área.');go('dashboard');return false}
+  return true;
+}
+$('setupForm').addEventListener('submit',async e=>{
+  e.preventDefault();hideAuthErrors();
+  const name=$('setupName').value.trim(),username=$('setupUsername').value.trim().toLowerCase(),password=$('setupPassword').value;
+  if(password.length<6)return authError('setupError','A senha precisa ter pelo menos 6 caracteres.');
+  if(users.length)return showAuth();
+  const salt=randomSalt(),hash=await passwordHash(password,salt);
+  const u={id:id(),name,username,salt,hash,role:'admin',active:true,created:new Date().toISOString()};
+  users.push(u);saveUsers();currentUser=u;sessionStorage.setItem(SESSION_KEY,String(u.id));showApp();renderAll();toast('Administrador criado com sucesso!');
+});
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();hideAuthErrors();
+  const username=$('loginUsername').value.trim().toLowerCase(),password=$('loginPassword').value;
+  const u=users.find(x=>x.username===username&&x.active!==false);
+  if(!u)return authError('loginError','Usuário não encontrado ou desativado.');
+  const hash=await passwordHash(password,u.salt);
+  if(hash!==u.hash)return authError('loginError','Senha incorreta.');
+  currentUser=u;sessionStorage.setItem(SESSION_KEY,String(u.id));showApp();renderAll();
+});
+$('userForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!requireAdmin())return;
+  const name=$('uName').value.trim(),username=$('uUsername').value.trim().toLowerCase(),password=$('uPassword').value,role=$('uRole').value;
+  if(users.some(u=>u.username===username))return toast('Esse nome de usuário já está em uso.');
+  if(password.length<6)return toast('A senha precisa ter pelo menos 6 caracteres.');
+  const salt=randomSalt(),hash=await passwordHash(password,salt);
+  users.push({id:id(),name,username,salt,hash,role,active:true,created:new Date().toISOString()});
+  saveUsers();e.target.reset();renderUsers();toast('Usuário cadastrado!');
+});
+function toggleUser(idu){
+  if(!requireAdmin())return;
+  const u=users.find(x=>x.id===idu);if(!u)return;
+  if(u.id===currentUser.id)return toast('Você não pode desativar sua própria conta.');
+  u.active=u.active===false?true:false;saveUsers();renderUsers();
+}
+function deleteUser(idu){
+  if(!requireAdmin())return;
+  const u=users.find(x=>x.id===idu);if(!u)return;
+  if(u.id===currentUser.id)return toast('Você não pode excluir sua própria conta.');
+  if(u.role==='admin'&&users.filter(x=>x.role==='admin').length<=1)return toast('Mantenha pelo menos um administrador.');
+  if(!confirm('Excluir o usuário '+u.username+'?'))return;
+  users=users.filter(x=>x.id!==idu);saveUsers();renderUsers();
+}
+function renderUsers(){
+  if(!currentUser||currentUser.role!=='admin')return;
+  $('userTable').innerHTML=users.length?`<table><thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Status</th><th>Ações</th></tr></thead><tbody>${users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${u.role==='admin'?'Administrador':'Operador'}</td><td><span class="pill ${u.active===false?'red':'green'}">${u.active===false?'Desativado':'Ativo'}</span></td><td><div class="actions">${u.id!==currentUser.id?`<button class="secondary small" onclick="toggleUser(${u.id})">${u.active===false?'Ativar':'Desativar'}</button><button class="danger small" onclick="deleteUser(${u.id})">Excluir</button>`:'<span class="muted">Sessão atual</span>'}</div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum usuário cadastrado.</div>';
+}
+const originalGo=go;
+go=function(page){
+  if(page==='users'&&!requireAdmin())return;
+  originalGo(page);
+  if(page==='users')renderUsers();
+};
+function initAuth(){
+  const sessionId=sessionStorage.getItem(SESSION_KEY);
+  currentUser=users.find(u=>String(u.id)===String(sessionId)&&u.active!==false)||null;
+  if(currentUser){showApp();renderAll()}else showAuth();
+}
+
+initAuth();
 </script></body></html>
